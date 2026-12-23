@@ -4,6 +4,8 @@ import os
 import re
 import sqlite3
 import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from urllib.parse import parse_qs, unquote, urlparse
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -37,9 +39,10 @@ logging.basicConfig(
 )
 logger = logging.getLogger("VORTEX_RUN")
 
-TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "8808657645:AAHqwe_WuwS-sKjAOmeonIleZl1poDpac9I")
+TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "")
 OWNER_ID = int(os.getenv("OWNER_ID", "8887530950"))
 DB_PATH = os.getenv("DB_PATH", "/data/vortex_panel.db")
+PORT = int(os.getenv("PORT", "10000"))
 
 DEFAULT_IMAGE = os.getenv("DEFAULT_IMAGE", "Jaredoh254/gcp-v2ray")
 DEFAULT_SERVICE = os.getenv("DEFAULT_SERVICE", "vortex")
@@ -54,6 +57,33 @@ DEFAULT_RUN_URL = os.getenv(
 )
 
 os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
+
+
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(b"OK")
+
+    def do_HEAD(self):
+        self.send_response(200)
+        self.end_headers()
+
+    def log_message(self, format, *args):
+        return
+
+
+def start_health_server() -> None:
+    def _serve():
+        try:
+            server = ThreadingHTTPServer(("0.0.0.0", PORT), HealthHandler)
+            logger.info("Health server listening on 0.0.0.0:%s", PORT)
+            server.serve_forever()
+        except Exception as exc:
+            logger.error("Health server error: %s", exc)
+
+    Thread(target=_serve, daemon=True).start()
 
 
 def ensure_column(cur, table: str, column: str, definition: str) -> None:
@@ -299,7 +329,7 @@ def build_gcloud_cmd(cfg: dict) -> str:
     )
     cmd = (
         f"gcloud run deploy {cfg['service_name']} "
-        f"--image={cfg['container_image']} "
+        f"--image={cfg['image']} "
         f"--region={cfg['region']} "
         f"--cpu={cfg['cpu']} "
         f"--memory={mem} "
@@ -489,8 +519,6 @@ async def run_lab_automation(message, sso_url: str, password: str, user_id: int)
             if await is_expired_page(page) or "accounts.google.com" in page.url:
                 await notify(message, "اللاب منتهي الصلاحية")
                 return
-
-            active_region = await detect_lab_region(page, active_region)
 
             try:
                 inputs = page.locator("input[type='text']")
@@ -756,9 +784,10 @@ if __name__ == "__main__":
     if not TELEGRAM_TOKEN:
         raise RuntimeError("ضع TELEGRAM_TOKEN في متغيرات البيئة.")
     init_db()
+    start_health_server()
     app = ApplicationBuilder().token(TELEGRAM_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CallbackQueryHandler(callback_handler))
     app.add_handler(MessageHandler(filters.TEXT & (~filters.COMMAND), message_handler))
-    logger.info("VORTEX automation bot running...")
+    logger.info("VORTEX automation bot running with health server...")
     app.run_polling()

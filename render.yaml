@@ -1,7 +1,29 @@
 services:
   - type: worker
-    name: djezzy-vortex-bot
-    runtime: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: python3 bot.py
+    name: vortex-auto-bot
+    runtime: docker
+    plan: starter
+    envVars:
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: OWNER_ID
+        value: "8887530950"
+      - key: DB_PATH
+        value: /data/vortex_panel.db
+      - key: SESSIONS_DIR
+        value: /data/sessions
+      - key: DEFAULT_IMAGE
+        value: dx02/aio_v2ray
+      - key: DEFAULT_SERVICE
+        value: vortex
+      - key: DEFAULT_REGION
+        value: us-central1
+      - key: DEFAULT_CPU
+        value: "2"
+      - key: DEFAULT_MEMORY
+        value: 2G
+    disks:
+      - name: vortex-data
+        mountPath: /data
+        sizeGB: 1
 

@@ -37,7 +37,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("VORTEX_RUN")
 
-TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "")
+TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "8808657645:AAHqwe_WuwS-sKjAOmeonIleZl1poDpac9I")
 OWNER_ID = int(os.getenv("OWNER_ID", "8887530950"))
 DB_PATH = os.getenv("DB_PATH", "/data/vortex_panel.db")
 

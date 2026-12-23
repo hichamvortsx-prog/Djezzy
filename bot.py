@@ -21,7 +21,7 @@ from telebot import apihelper, types
 # ═══════════════════════════════════════════════════════════════
 #  ⚙️ التكوين
 # ═══════════════════════════════════════════════════════════════
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9099526453:AAGEuFphnL2CnBdfpCOfu6j7gfnleVqenyk")
+BOT_TOKEN = "9099526453:AAGEuFphnL2CnBdfpCOfu6j7gfnleVqenyk"
 ADMIN_IDS = [8887530950]
 BOT_NAME = "DJEZZY VORTEX BOT"
 
@@ -30,12 +30,96 @@ GROUP_URL = "https://t.me/sn_snm"
 LOGS_CHANNEL_USERNAME = "@vortex_sx"
 DEFAULT_CHANNELS = ["@vortex_sx", "@sn_snm"]
 
+# إعدادات API جيزي (OTP + توكن + رصيد + تفعيل)
 CLIENT_ID = "87pIExRhxBb3_wGsA5eSEfyATloa"
 CLIENT_SECRET = "uf82p68Bgisp8Yg1Uz8Pf6_v1XYa"
 BASE_URL = "https://apim.djezzy.dz/mobile-api"
 
+# مدة صلاحية رمز OTP (10 دقائق)
 OTP_TTL_SECONDS = 600
-DIRECT_OTP_NO_PROXY = True
+
+# ═══════════════════════════════════════════════════════════════
+#  🌐 البروكسيات المدمجة
+# ═══════════════════════════════════════════════════════════════
+SEED_PROXIES_RAW = """
+130.127.204.197:8080
+161.35.70.249:80
+159.203.61.169:3128
+34.105.252.3:3128
+134.209.29.120:3128
+209.97.150.167:3128
+103.237.102.191:11111
+198.199.86.11:3128
+130.110.103.245:3128
+176.111.37.5:39811
+176.111.37.216:39811
+23.94.68.53:3128
+138.68.60.8:3128
+172.237.41.254:9999
+139.59.1.14:8080
+45.189.57.114:3129
+139.162.78.109:8080
+128.199.202.122:8080
+4.144.146.21:80
+119.188.131.55:17981
+120.232.115.57:17981
+120.232.115.170:17981
+27.185.218.213:17981
+116.196.150.180:17981
+103.147.134.137:8080
+37.187.109.70:10111
+201.7.31.122:8080
+46.122.16.54:8080
+181.176.68.118:8443
+177.234.217.82:999
+103.199.117.121:7777
+161.22.33.169:999
+103.171.194.52:83
+154.59.56.74:999
+175.138.75.83:8080
+103.160.202.174:3125
+186.33.55.74:999
+79.98.32.87:8080
+110.34.1.178:7777
+186.96.111.214:999
+103.126.87.125:8090
+221.217.54.146:9000
+103.46.11.160:8080
+160.176.25.141:8080
+158.101.99.182:1081
+125.27.241.98:8080
+38.7.20.200:999
+45.198.10.39:9191
+36.66.121.131:8080
+177.234.217.45:999
+103.80.214.177:8080
+177.234.217.85:999
+102.203.101.103:8080
+181.66.252.65:999
+45.172.223.185:999
+103.144.18.70:3128
+109.224.242.38:8080
+160.19.16.66:8080
+104.168.134.178:3128
+103.147.134.177:18080
+75.119.129.192:3128
+46.100.44.35:8080
+154.57.208.127:8080
+198.244.254.77:3128
+101.255.45.46:8080
+104.194.146.9:80
+38.252.215.194:999
+38.58.117.201:8080
+138.121.113.12:8787
+116.204.166.148:8080
+157.15.62.74:8080
+116.204.166.204:8080
+110.74.195.34:25
+86.110.236.27:8080
+180.180.217.52:8080
+103.136.82.252:83
+38.191.211.253:999
+"""
 
 # ═══════════════════════════════════════════════════════════════
 #  📁 الملفات والمجلدات
@@ -47,14 +131,6 @@ USERS_FILE = "users.json"
 PROXIES_FILE = "proxies.txt"
 CONFIGS_DIR = "configs"
 os.makedirs(CONFIGS_DIR, exist_ok=True)
-
-SEED_PROXIES_RAW = """
-130.127.204.197:8080
-161.35.70.249:80
-159.203.61.169:3128
-34.105.252.3:3128
-134.209.29.120:3128
-"""
 
 
 def load_json(f, d):
@@ -200,13 +276,16 @@ user_proxies = {}
 proxy_lock = threading.Lock()
 proxy_cursor = 0
 processing_users = set()
+
 pending_admin_action = {}
 
-_settings = load_json(SETTINGS_FILE, {"maintenance": False, "bot_running": True, "otp_disabled": False})
+_settings = load_json(SETTINGS_FILE, {"maintenance": False, "bot_running": True})
 maintenance_mode = _settings.get("maintenance", False)
 bot_running = _settings.get("bot_running", True)
-otp_disabled = _settings.get("otp_disabled", False)
 
+# ═══════════════════════════════════════════════════════════════
+#  📊 العرض الوحيد: 6 جيقا 24 ساعة
+# ═══════════════════════════════════════════════════════════════
 OFFER_CODE_6GB = "GIFTWALKWIN6GDAY"
 SINGLE_OFFER = {
     "id": "offer_6gb",
@@ -225,7 +304,9 @@ HEADERS = {
     "accept-language": "fr",
 }
 
-
+# ═══════════════════════════════════════════════════════════════
+#  🛠️ دوال مساعدة
+# ═══════════════════════════════════════════════════════════════
 def is_owner(uid):
     return uid in ADMIN_IDS
 
@@ -282,17 +363,14 @@ def get_user_proxy(uid):
 
 
 def mk_btn(text, callback_data=None, url=None, style=None):
-    kwargs = {}
-    if url:
-        kwargs["url"] = url
-    else:
-        kwargs["callback_data"] = callback_data
-    if style:
-        try:
-            return types.InlineKeyboardButton(text, style=style, **kwargs)
-        except TypeError as e:
-            logger.warning(f"Button style fallback ({style}): {e}")
-    return types.InlineKeyboardButton(text, **kwargs)
+    try:
+        if url:
+            return types.InlineKeyboardButton(text, url=url, style=style) if style else types.InlineKeyboardButton(text, url=url)
+        return types.InlineKeyboardButton(text, callback_data=callback_data, style=style) if style else types.InlineKeyboardButton(text, callback_data=callback_data)
+    except TypeError:
+        if url:
+            return types.InlineKeyboardButton(text, url=url)
+        return types.InlineKeyboardButton(text, callback_data=callback_data)
 
 
 def edit_or_send(cid, mid, text, mk=None):
@@ -339,7 +417,7 @@ def get_sub_markup_for_user(uid):
 
 
 # ═══════════════════════════════════════════════════════════════
-#  🌐 API جيزي (اتصال مباشر في OTP لتجنب تعليق البروكسيات)
+#  🌐 API جيزي (OTP + توكن + رصيد + تفعيل 6 جيقا)
 # ═══════════════════════════════════════════════════════════════
 def make_request(method, url, max_attempts=3, proxies=None, **kwargs):
     kwargs.setdefault("timeout", 12)
@@ -363,8 +441,8 @@ def req_otp(msisdn, proxies=None):
     last_error = "network_error"
     for attempt in range(3):
         try:
-            active_px = None if DIRECT_OTP_NO_PROXY else (proxies if attempt < 2 else None)
-            r = requests.post(url, params=params, json=payload, headers=HEADERS, proxies=active_px, timeout=12)
+            active_px = proxies if attempt < 2 else None
+            r = requests.post(url, params=params, json=payload, headers=HEADERS, proxies=active_px, timeout=15)
             if r.status_code == 429:
                 last_error = "rate_limit_429"
                 time.sleep(1 + attempt)
@@ -462,8 +540,6 @@ def get_balance(token, phone, proxies=None):
 
 
 def activate_6gb(token, phone, code, proxies=None):
-    if not token:
-        return False
     h = {**HEADERS, "authorization": token}
     url = f"{BASE_URL}/api/v1/services/walk/activate-reward/{phone}"
     r = make_request("POST", url, json={"packageCode": code}, headers=h, proxies=proxies, max_attempts=3)
@@ -485,7 +561,7 @@ def format_balance(bd):
 
 
 # ═══════════════════════════════════════════════════════════════
-#  🎨 القوائم والأزرار
+#  🎨 القوائم والأزرار الشفافة المتحركة
 # ═══════════════════════════════════════════════════════════════
 def main_menu_markup(uid):
     mk = types.InlineKeyboardMarkup(row_width=2)
@@ -556,7 +632,7 @@ def cmd_start(m):
         name = m.from_user.first_name or "المستخدم"
         txt = (
             f"<b>✨ أهلاً بك {name} في {BOT_NAME}</b>\n\n"
-            f"• OTP: <b>{'معطّل (تجاوز واجهة)' if otp_disabled else 'مفعّل (10 دقائق)'}</b>\n"
+            f"• مدة صلاحية رمز OTP: <b>10 دقائق</b>\n"
             f"• العرض المتاح: <b>6 جيقا / 24 ساعة</b>"
         )
         bot.send_message(cid, txt, reply_markup=main_menu_markup(cid))
@@ -571,6 +647,9 @@ def begin_phone_flow(cid):
     bot.register_next_step_handler(msg, handle_phone)
 
 
+# ═══════════════════════════════════════════════════════════════
+#  📞 معالجة الرقم والرمز (صلاحية 10 دقائق)
+# ═══════════════════════════════════════════════════════════════
 def handle_phone(m):
     cid = m.chat.id
     if not is_private(m):
@@ -594,18 +673,8 @@ def handle_phone(m):
         fp = format_num(text)
         dp = format_phone(text)
         px = get_user_proxy(cid)
-
-        if otp_disabled:
-            user_sessions[cid] = {
-                "phone": fp,
-                "display_phone": dp,
-                "token": None,
-                "proxies": px,
-            }
-            show_single_offer_menu(cid, dp, "وضع OTP معطّل (بدون توكن)")
-            return
-
         user_numbers[cid] = {"formatted": fp, "display": dp, "proxies": px}
+
         status = bot.send_message(cid, "<b>📲 جاري إرسال رمز التحقق...</b>")
         mk = types.InlineKeyboardMarkup(row_width=2)
         mk.add(
@@ -615,7 +684,7 @@ def handle_phone(m):
 
         fut = executor.submit(req_otp, fp, px)
         try:
-            ok, err = fut.result(timeout=45)
+            ok, err = fut.result(timeout=60)
         except Exception:
             ok, err = False, "timeout"
 
@@ -625,7 +694,7 @@ def handle_phone(m):
                 "rate_limit_429": "<b>⛔ تم حظر الطلبات مؤقتًا (429).</b>",
                 "network_error": "<b>⚠️ مشكلة في الاتصال.</b>",
                 "invalid_number": "<b>❌ رقم غير صالح.</b>",
-                "timeout": "<b>⏱️ انتهى وقت الاتصال من الخادم.</b>",
+                "timeout": "<b>⏱️ انتهى وقت الاتصال.</b>",
             }
             bot.edit_message_text(errs.get(err, f"<b>❌ فشل الإرسال:</b> <code>{err}</code>"), cid, status.message_id, reply_markup=mk)
             return
@@ -700,6 +769,9 @@ def process_otp(m):
         processing_users.discard(cid)
 
 
+# ═══════════════════════════════════════════════════════════════
+#  🎛️ معالجة الأزرار الشفافة
+# ═══════════════════════════════════════════════════════════════
 @bot.callback_query_handler(func=lambda c: True)
 def cb(call):
     cid = call.from_user.id
@@ -747,7 +819,7 @@ def cb(call):
         bot.answer_callback_query(call.id, "🔄 جاري إعادة الإرسال...")
         fut = executor.submit(req_otp, pd["formatted"], pd.get("proxies"))
         try:
-            ok, err = fut.result(timeout=45)
+            ok, err = fut.result(timeout=60)
         except Exception:
             ok, err = False, "timeout"
         bot.answer_callback_query(call.id, "✅ تم الإرسال (10 دقائق)" if ok else f"❌ {err}", show_alert=not ok)
@@ -755,8 +827,8 @@ def cb(call):
 
     if data == "check_balance":
         sess = user_sessions.get(cid)
-        if not sess or not sess.get("token"):
-            bot.answer_callback_query(call.id, "❌ يلزم توكن صالح (OTP مفعّل).", show_alert=True)
+        if not sess:
+            bot.answer_callback_query(call.id, "❌ سجل دخولك أولًا عبر تفعيل 6 جيقا.", show_alert=True)
             return
         bot.answer_callback_query(call.id, "🔄 جاري جلب الرصيد...")
         bd = get_balance(sess["token"], sess["phone"], proxies=sess.get("proxies"))
@@ -769,12 +841,6 @@ def cb(call):
         sess = user_sessions.get(cid)
         if not sess:
             bot.answer_callback_query(call.id, "❌ انتهت الجلسة.", show_alert=True)
-            return
-        if not sess.get("token"):
-            mk = types.InlineKeyboardMarkup()
-            mk.add(mk_btn("🏠 القائمة الرئيسية", callback_data="back_main", style="primary"))
-            edit_or_send(cid, mid, "<b>⚠️ وضع OTP معطّل: لا يوجد توكن مصادقة لتنفيذ التفعيل على API جيزي.</b>", mk)
-            bot.answer_callback_query(call.id)
             return
         edit_or_send(cid, mid, "<b>🔄 جاري تفعيل عرض 6 جيقا...</b>")
         ok = activate_6gb(sess["token"], sess["phone"], SINGLE_OFFER["code"], proxies=sess.get("proxies"))
@@ -802,6 +868,9 @@ def cb(call):
         handle_admin_cb(call)
 
 
+# ═══════════════════════════════════════════════════════════════
+#  ⚙️ لوحة تحكم الأدمن الكاملة
+# ═══════════════════════════════════════════════════════════════
 def show_admin(cid, mid=None):
     users = load_users()
     regs = load_json(REGISTERED_FILE, [])
@@ -812,32 +881,36 @@ def show_admin(cid, mid=None):
     mk = types.InlineKeyboardMarkup(row_width=2)
     mk.add(
         mk_btn(f"{'🟢 البوت يعمل' if bot_running else '🔴 البوت متوقف'}", callback_data="adm_toggle_bot", style="primary"),
-        mk_btn(f"{'🔴 OTP معطّل' if otp_disabled else '🟢 OTP مفعّل'}", callback_data="adm_toggle_otp", style="danger"),
-    )
-    mk.add(
         mk_btn(f"{'🔴 صيانة مفعلة' if maintenance_mode else '🟢 صيانة مغلقة'}", callback_data="adm_toggle_maint", style="primary"),
-        mk_btn(f"🌐 بروكسيات ({len(pxs)})", callback_data="adm_add_proxies", style="success"),
     )
     mk.add(
-        mk_btn(f"📁 الكونفيج ({len(cfgs)})", callback_data="adm_configs_menu", style="success"),
+        mk_btn(f"🌐 إضافة بروكسيات ({len(pxs)})", callback_data="adm_add_proxies", style="success"),
+        mk_btn(f"📁 ملفات الكونفيج ({len(cfgs)})", callback_data="adm_configs_menu", style="success"),
+    )
+    mk.add(
         mk_btn(f"📢 القنوات ({len(chs)})", callback_data="adm_channels_menu", style="primary"),
+        mk_btn("📣 إذاعة عامة", callback_data="adm_broadcast", style="primary"),
     )
     mk.add(
-        mk_btn("📣 إذاعة عامة", callback_data="adm_broadcast", style="primary"),
-        mk_btn("📊 إحصائيات", callback_data="adm_stats", style="success"),
+        mk_btn("📊 إحصائيات شاملة", callback_data="adm_stats", style="success"),
+        mk_btn("👥 المشتركين (ID/User)", callback_data="adm_users_list", style="primary"),
+    )
+    mk.add(
+        mk_btn("📢 القناة", url=CHANNEL_URL),
+        mk_btn("👥 المجموعة", url=GROUP_URL),
     )
     mk.add(mk_btn("🔙 رجوع", callback_data="back_main", style="danger"))
 
     txt = (
         f"<b>⚙️ لوحة تحكم {BOT_NAME}</b>\n\n"
         f"• المشتركون: <code>{len(users)}</code> | التفعيلات: <code>{len(regs)}</code>\n"
-        f"• OTP: <b>{'معطّل' if otp_disabled else 'مفعّل'}</b>"
+        f"• البروكسيات: <code>{len(pxs)}</code> | الكونفيج: <code>{len(cfgs)}</code>"
     )
     edit_or_send(cid, mid, txt, mk)
 
 
 def handle_admin_cb(call):
-    global bot_running, maintenance_mode, otp_disabled
+    global bot_running, maintenance_mode
     cid = call.from_user.id
     mid = call.message.message_id
     data = call.data
@@ -847,18 +920,9 @@ def handle_admin_cb(call):
         show_admin(cid, mid)
         return
 
-    if data == "adm_toggle_otp":
-        otp_disabled = not otp_disabled
-        s = load_json(SETTINGS_FILE, {"maintenance": False, "bot_running": True, "otp_disabled": False})
-        s["otp_disabled"] = otp_disabled
-        save_json(SETTINGS_FILE, s)
-        bot.answer_callback_query(call.id, "تم تعطيل OTP" if otp_disabled else "تم تفعيل OTP")
-        show_admin(cid, mid)
-        return
-
     if data == "adm_toggle_bot":
         bot_running = not bot_running
-        s = load_json(SETTINGS_FILE, {"maintenance": False, "bot_running": True, "otp_disabled": False})
+        s = load_json(SETTINGS_FILE, {"maintenance": False, "bot_running": True})
         s["bot_running"] = bot_running
         save_json(SETTINGS_FILE, s)
         bot.answer_callback_query(call.id, "تم التحديث")
@@ -867,7 +931,7 @@ def handle_admin_cb(call):
 
     if data == "adm_toggle_maint":
         maintenance_mode = not maintenance_mode
-        s = load_json(SETTINGS_FILE, {"maintenance": False, "bot_running": True, "otp_disabled": False})
+        s = load_json(SETTINGS_FILE, {"maintenance": False, "bot_running": True})
         s["maintenance"] = maintenance_mode
         save_json(SETTINGS_FILE, s)
         bot.answer_callback_query(call.id, "تم التحديث")
@@ -897,7 +961,7 @@ def handle_admin_cb(call):
         pending_admin_action[cid] = "add_config"
         mk = types.InlineKeyboardMarkup()
         mk.add(mk_btn("🔙 إلغاء", callback_data="adm_configs_menu", style="danger"))
-        edit_or_send(cid, mid, "<b>📄 أرسل ملف الكونفيج:</b>", mk)
+        edit_or_send(cid, mid, "<b>📄 أرسل ملف الكونفيج (مستند .json / .txt):</b>", mk)
         bot.answer_callback_query(call.id)
         return
 
@@ -906,6 +970,7 @@ def handle_admin_cb(call):
         cfgs = sorted(os.listdir(CONFIGS_DIR))
         if 0 <= idx < len(cfgs):
             os.remove(os.path.join(CONFIGS_DIR, cfgs[idx]))
+            bot.answer_callback_query(call.id, f"تم حذف {cfgs[idx]}")
         call.data = "adm_configs_menu"
         handle_admin_cb(call)
         return
@@ -925,7 +990,7 @@ def handle_admin_cb(call):
         pending_admin_action[cid] = "add_channel"
         mk = types.InlineKeyboardMarkup()
         mk.add(mk_btn("🔙 إلغاء", callback_data="adm_channels_menu", style="danger"))
-        edit_or_send(cid, mid, "<b>📢 أرسل معرف القناة:</b>", mk)
+        edit_or_send(cid, mid, "<b>📢 أرسل معرف القناة (مثال: @channel):</b>", mk)
         bot.answer_callback_query(call.id)
         return
 
@@ -935,6 +1000,7 @@ def handle_admin_cb(call):
         if 0 <= idx < len(chs):
             chs.pop(idx)
             save_channels(chs)
+            bot.answer_callback_query(call.id, "تم الحذف")
         call.data = "adm_channels_menu"
         handle_admin_cb(call)
         return
@@ -951,11 +1017,28 @@ def handle_admin_cb(call):
         users = load_users()
         regs = load_json(REGISTERED_FILE, [])
         txt = (
-            f"<b>📊 إحصائيات {BOT_NAME}</b>\n"
-            f"• المشتركون: <code>{len(users)}</code>\n"
-            f"• التفعيلات: <code>{len(regs)}</code>\n"
-            f"• OTP: <b>{'معطّل' if otp_disabled else 'مفعّل'}</b>"
+            f"<b>📊 إحصائيات {BOT_NAME}</b>\n\n"
+            f"• حالة البوت: <b>{'يعمل' if bot_running else 'متوقف'}</b>\n"
+            f"• الصيانة: <b>{'مفعلة' if maintenance_mode else 'مغلقة'}</b>\n"
+            f"• القناة: {CHANNEL_URL}\n"
+            f"• المجموعة: {GROUP_URL}\n"
+            f"• عدد المشتركين: <code>{len(users)}</code>\n"
+            f"• عدد التفعيلات: <code>{len(regs)}</code>\n"
+            f"• عدد البروكسيات: <code>{len(load_proxies())}</code>"
         )
+        mk = types.InlineKeyboardMarkup()
+        mk.add(mk_btn("🔙 رجوع", callback_data="admin_panel", style="primary"))
+        edit_or_send(cid, mid, txt, mk)
+        bot.answer_callback_query(call.id)
+        return
+
+    if data == "adm_users_list":
+        users = load_users()[-30:]
+        lines = [
+            f"• <code>{u.get('id')}</code> | @{u.get('username') or 'بدون'} | {u.get('first_name') or ''}"
+            for u in users
+        ]
+        txt = "<b>👥 آخر المشتركين:</b>\n" + ("\n".join(lines) if lines else "لا يوجد.")
         mk = types.InlineKeyboardMarkup()
         mk.add(mk_btn("🔙 رجوع", callback_data="admin_panel", style="primary"))
         edit_or_send(cid, mid, txt, mk)
@@ -973,7 +1056,7 @@ def handle_admin_doc(m):
         info = bot.get_file(m.document.file_id)
         raw = bot.download_file(info.file_path).decode("utf-8", errors="ignore")
         added = append_proxies(raw.splitlines())
-        bot.reply_to(m, f"✅ تمت إضافة <b>{added}</b> بروكسي.", reply_markup=main_menu_markup(cid))
+        bot.reply_to(m, f"✅ تمت إضافة <b>{added}</b> بروكسي جديد.", reply_markup=main_menu_markup(cid))
     elif action == "add_config":
         pending_admin_action.pop(cid, None)
         fname = os.path.basename(m.document.file_name or f"cfg_{int(time.time())}.json")
@@ -981,7 +1064,7 @@ def handle_admin_doc(m):
         data = bot.download_file(info.file_path)
         with open(os.path.join(CONFIGS_DIR, fname), "wb") as fp:
             fp.write(data)
-        bot.reply_to(m, f"✅ تم حفظ <code>{fname}</code>.", reply_markup=main_menu_markup(cid))
+        bot.reply_to(m, f"✅ تم حفظ الكونفيج <code>{fname}</code>.", reply_markup=main_menu_markup(cid))
 
 
 @bot.message_handler(func=lambda m: is_private(m) and m.from_user.id in pending_admin_action)
@@ -991,14 +1074,14 @@ def handle_admin_text(m):
     text = (m.text or "").strip()
     if action == "add_proxies":
         added = append_proxies(text.splitlines())
-        bot.reply_to(m, f"✅ تمت إضافة <b>{added}</b> بروكسي.", reply_markup=main_menu_markup(cid))
+        bot.reply_to(m, f"✅ تمت إضافة <b>{added}</b> بروكسي جديد.", reply_markup=main_menu_markup(cid))
     elif action == "add_channel":
         ch = text if text.startswith("@") else f"@{text}"
         chs = load_channels()
         if ch not in chs:
             chs.append(ch)
             save_channels(chs)
-        bot.reply_to(m, f"✅ تمت إضافة <code>{ch}</code>.", reply_markup=main_menu_markup(cid))
+        bot.reply_to(m, f"✅ تمت إضافة القناة <code>{ch}</code>.", reply_markup=main_menu_markup(cid))
     elif action == "broadcast":
         users = load_users()
         sent = fail = 0
@@ -1012,6 +1095,9 @@ def handle_admin_text(m):
         bot.reply_to(m, f"✅ الإذاعة: نجح <code>{sent}</code> | فشل <code>{fail}</code>", reply_markup=main_menu_markup(cid))
 
 
+# ═══════════════════════════════════════════════════════════════
+#  🚀 التشغيل
+# ═══════════════════════════════════════════════════════════════
 if __name__ == "__main__":
     init_seed_proxies()
     logger.info(f"{BOT_NAME} starting...")
